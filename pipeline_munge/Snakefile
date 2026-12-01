@@ -252,8 +252,13 @@ rule download_gwas:
         echo "$(date): downloading from $FULL_URL" >> {params.log_path}
 
         # Temp download prevents failed/partial downloads from confusing Snakemake
+        #
+        # -sS: no progress bar, but errors are still printed. curl's progress bar (-#)
+        # redraws itself with \r and never ends the line, so a multi-GB download turns
+        # into a single 1-2 MB line in the pod log. The cluster's log collector (Loki)
+        # rejects lines that size, and alerts on it.
         TMP_DOWNLOAD=$(mktemp)
-        curl -# "$FULL_URL" -o "$TMP_DOWNLOAD"
+        curl -sS "$FULL_URL" -o "$TMP_DOWNLOAD"
 
         # Checks that file is not empty.
         if [ ! -s "$TMP_DOWNLOAD" ]; then
